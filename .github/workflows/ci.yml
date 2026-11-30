@@ -21,6 +21,6 @@ jobs:
     name: Rust
     uses: stevehill1981/198x-workflows/.github/workflows/rust-ci.yml@v1
     with:
-      # Measuring: set just below the first figure CI reports for this
-      # repository, then ratchet up as tests grow; never down.
-      coverage-floor: 0
+      # Measured 52.50% on 2026-11-30, the first run in this repository.
+      # Ratchet up as tests grow; never down.
+      coverage-floor: 52
