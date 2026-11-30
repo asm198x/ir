@@ -1,0 +1,40 @@
+# asm198x-ir — the contract between Asm198x's dialect front ends and its
+# assembler back end.
+#
+# A front end (Lang198x's z80-asm and ca65 parsers today) lowers source to
+# these statements; Asm198x's engine lays them out and emits bytes. Moved out of
+# the asm198x workspace on 2026-11-30 so that both sides depend on a published
+# version instead of a shared workspace (198x decisions/
+# assembly-source-layer-moves-to-lang198x.md).
+#
+# The dependency direction is one-way: front ends and the engine depend on this
+# crate, and it depends on neither.
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/asm198x/ir"
+homepage = "https://asm198x.github.io"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+unwrap_used = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
