@@ -188,6 +188,19 @@ pub trait NativeItem: std::any::Any {
     fn inline_label(&self) -> bool {
         false
     }
+    /// Whether emit keeps the label on the operation's line **as a label** —
+    /// with its colon, and the operation at the usual indent — rather than on
+    /// its own line above. For an operation that can move the location counter
+    /// before its label is placed: an assembler that pads before an
+    /// instruction gives a label on the same line the padded address, and a
+    /// label on the line above the address before the padding, so splitting
+    /// them changes the program. Defaults to `false`; [`inline_label`] wins
+    /// when both are set.
+    ///
+    /// [`inline_label`]: Self::inline_label
+    fn label_on_line(&self) -> bool {
+        false
+    }
 }
 
 /// One operation on a source line, before byte-lowering. The variants mirror the
@@ -1852,6 +1865,19 @@ fn emit_nodes(nodes: &[Node], out: &mut String, equ_label_colon: bool, comment_i
                 trailing(&mut *out);
                 out.push('\n');
             }
+            // A label the operation must keep on its line (see
+            // `NativeItem::label_on_line`): the label, then the operation at the
+            // indent column, or one space past a label too long to fit.
+            Some(name) if matches!(&node.item, Some(Item::Native(n)) if n.label_on_line()) => {
+                push_label(out, name);
+                let width = out.len() - out.rfind('\n').map_or(0, |at| at + 1);
+                for _ in width..INDENT.len().max(width + 1) {
+                    out.push(' ');
+                }
+                out.push_str(&node.source);
+                trailing(&mut *out);
+                out.push('\n');
+            }
             // Label + operation: the label (bare for an anonymous `-`/`+`) on its
             // own line, the operation indented.
             Some(name) if has_op => {
@@ -2134,6 +2160,45 @@ fn inline_render(node: &Node) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A native statement that asks for `label_on_line` keeps its label on its
+    /// line, with the colon and the operation at the indent column; a label too
+    /// long for the column gets one space. One that asks for nothing is split.
+    #[test]
+    fn a_label_on_line_stays_with_its_operation() {
+        struct Stays(bool);
+        impl NativeItem for Stays {
+            fn as_any(&self) -> &dyn std::any::Any {
+                self
+            }
+            fn label_on_line(&self) -> bool {
+                self.0
+            }
+        }
+        let node = |label: &str, stays: bool, line: u32| Node {
+            operand_span: None,
+            label: Some(Symbol {
+                name: label.into(),
+                scope: Scope::Global,
+                qualified: label.into(),
+            }),
+            item: Some(Item::Native(Box::new(Stays(stays)))),
+            source: "rts".into(),
+            span: Span::at(line, 1),
+            trivia: Trivia::default(),
+        };
+        let out = emit(
+            &Program {
+                nodes: vec![
+                    node("e", true, 1),
+                    node("a_long_name", true, 2),
+                    node("split", false, 3),
+                ],
+            },
+            false,
+        );
+        assert_eq!(out, "e:      rts\na_long_name: rts\nsplit:\n        rts\n");
+    }
 
     /// AE3 (R5) — a comment is carried as queryable trivia, not dropped.
     #[test]
