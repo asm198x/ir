@@ -13,6 +13,12 @@ history restarts at 0.1.0 here, under its own version.
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/asm198x/ir/compare/asm198x-ir-v0.1.0...asm198x-ir-v0.1.1) - 2026-12-19
+
+### Added
+
+- let a native statement keep its label on its line
+
 ## [0.1.0](https://github.com/asm198x/ir/releases/tag/asm198x-ir-v0.1.0) - 2026-11-30
 
 ### Changed
